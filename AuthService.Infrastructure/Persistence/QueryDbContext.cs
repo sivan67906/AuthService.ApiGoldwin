@@ -1,4 +1,5 @@
 using AuthService.Domain.Interfaces;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace AuthService.Infrastructure.Persistence;
 
@@ -8,7 +9,6 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
     {
     }
 
-    // DbSets remain the same...
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<Feature> Features => Set<Feature>();
@@ -24,6 +24,9 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
     public new DbSet<IdentityUserRole<Guid>> UserRoles => Set<IdentityUserRole<Guid>>();
     public new DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
     public new DbSet<ApplicationRole> ApplicationRoles => Set<ApplicationRole>();
+
+    // Expose Database property for raw SQL operations
+    public new DatabaseFacade Database => base.Database;
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -43,7 +46,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
                 .WithMany(d => d.Roles)
                 .HasForeignKey(r => r.DepartmentId)
                 .OnDelete(DeleteBehavior.Restrict);
-            
+
             // Performance index for role name lookups
             b.HasIndex(r => r.Name);
         });
@@ -51,7 +54,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
         builder.Entity<IdentityUserRole<Guid>>(b =>
         {
             b.ToTable("UserRoles");
-            
+
             // Performance index for user role lookups
             b.HasIndex(ur => ur.UserId);
         });
@@ -129,7 +132,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
                 .WithMany(f => f.SubFeatures)
                 .HasForeignKey(f => f.ParentFeatureId)
                 .OnDelete(DeleteBehavior.Restrict);
-            
+
             // PERFORMANCE INDEXES for menu loading
             b.HasIndex(f => new { f.ParentFeatureId, f.IsActive });
             b.HasIndex(f => new { f.IsMainMenu, f.IsActive });
@@ -146,7 +149,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
             b.Property(e => e.Description).HasMaxLength(500);
             b.Property(e => e.CreatedAt).HasDefaultValueSql("timezone('utc', now())");
             b.HasIndex(e => e.Name).IsUnique();
-            
+
             // PERFORMANCE INDEXES for menu loading
             b.HasIndex(p => p.IsActive);
             b.HasIndex(p => p.DisplayOrder);
@@ -171,7 +174,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
                 .OnDelete(DeleteBehavior.Cascade);
 
             b.HasIndex(rpm => new { rpm.RoleId, rpm.PermissionId }).IsUnique();
-            
+
             // PERFORMANCE INDEXES for permission lookups
             b.HasIndex(rpm => new { rpm.RoleId, rpm.IsActive });
             b.HasIndex(rpm => new { rpm.PermissionId, rpm.IsActive });
@@ -195,7 +198,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
                 .OnDelete(DeleteBehavior.Cascade);
 
             b.HasIndex(ppm => new { ppm.PageId, ppm.PermissionId }).IsUnique();
-            
+
             // PERFORMANCE INDEXES for permission checks
             b.HasIndex(ppm => ppm.IsActive);
             b.HasIndex(ppm => new { ppm.PermissionId, ppm.IsActive });
@@ -219,7 +222,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
                 .OnDelete(DeleteBehavior.Cascade);
 
             b.HasIndex(pfm => new { pfm.PageId, pfm.FeatureId }).IsUnique();
-            
+
             // PERFORMANCE INDEX for feature-to-page lookups
             b.HasIndex(pfm => pfm.FeatureId);
         });
@@ -268,7 +271,7 @@ public class QueryDbContext : IdentityDbContext<ApplicationUser, ApplicationRole
                 .OnDelete(DeleteBehavior.Restrict);
 
             b.HasIndex(urm => new { urm.UserId, urm.RoleId, urm.DepartmentId });
-            
+
             // PERFORMANCE INDEX for user-specific queries
             b.HasIndex(urm => new { urm.UserId, urm.IsActive });
         });

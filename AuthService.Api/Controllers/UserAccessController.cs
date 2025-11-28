@@ -1,4 +1,5 @@
 using AuthService.Application.Features.UserAccess.AssignRole;
+using AuthService.Application.Features.UserAccess.GetAllUsers;
 using AuthService.Application.Features.UserAccess.GetUserAccess;
 using AuthService.Application.Features.UserAccess.GetUserAccessByEmail;
 using AuthService.Application.Features.UserAccess.GetUserPages;
@@ -18,6 +19,21 @@ public class UserAccessController : ControllerBase
     public UserAccessController(IMediator mediator)
     {
         _mediator = mediator;
+    }
+
+    [HttpGet("users")]
+    public async Task<ActionResult<ApiResponse<List<UserDto>>>> GetAllUsers()
+    {
+        try
+        {
+            var query = new GetAllUsersQuery();
+            var result = await _mediator.Send(query);
+            return Ok(ApiResponse<List<UserDto>>.SuccessResponse(result));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse<List<UserDto>>.FailResponse(ex.Message));
+        }
     }
 
     [HttpPost("assign-role")]
@@ -96,12 +112,12 @@ public class UserAccessController : ControllerBase
         {
             var query = new GetUserAccessByEmailQuery(email);
             var result = await _mediator.Send(query);
-            
+
             if (result == null)
             {
                 return NotFound(ApiResponse<UserAccessDto>.FailResponse($"User with email '{email}' not found"));
             }
-            
+
             return Ok(ApiResponse<UserAccessDto>.SuccessResponse(result));
         }
         catch (Exception ex)

@@ -2,7 +2,9 @@ using System.IO;
 using System.Net;
 using AuthService.Application.Common.Interfaces;
 using AuthService.Domain.Constants;
+using AuthService.Domain.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -11,17 +13,20 @@ namespace AuthService.Application.Features.Auth.Register;
 public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterResultDto>
 {
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IQueryDbContext _queryContext;
     private readonly IEmailService _emailService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<RegisterCommandHandler> _logger;
 
     public RegisterCommandHandler(
         UserManager<ApplicationUser> userManager,
+        IQueryDbContext queryContext,
         IEmailService emailService,
         IConfiguration configuration,
         ILogger<RegisterCommandHandler> logger)
     {
         _userManager = userManager;
+        _queryContext = queryContext;
         _emailService = emailService;
         _configuration = configuration;
         _logger = logger;
@@ -39,6 +44,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
             EmailConfirmed = false
         };
 
+        // Save to Command DB (SQL Server) via UserManager
         var result = await _userManager.CreateAsync(user, request.Password);
         if (!result.Succeeded)
         {
@@ -46,8 +52,44 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
             throw new InvalidOperationException($"Unable to register user: {errors}");
         }
 
+        // IMPORTANT: Sync user to Query DB (PostgreSQL) for immediate read consistency
+        try
+        {
+            var queryUser = new ApplicationUser
+            {
+                Id = user.Id,
+                UserName = user.UserName,
+                NormalizedUserName = user.NormalizedUserName,
+                Email = user.Email,
+                NormalizedEmail = user.NormalizedEmail,
+                EmailConfirmed = user.EmailConfirmed,
+                PasswordHash = user.PasswordHash,
+                SecurityStamp = user.SecurityStamp,
+                ConcurrencyStamp = user.ConcurrencyStamp,
+                PhoneNumber = user.PhoneNumber,
+                PhoneNumberConfirmed = user.PhoneNumberConfirmed,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                LockoutEnd = user.LockoutEnd,
+                LockoutEnabled = user.LockoutEnabled,
+                AccessFailedCount = user.AccessFailedCount,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                IsActive = user.IsActive
+            };
+
+            _queryContext.ApplicationUsers.Add(queryUser);
+            await _queryContext.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation("User {UserId} synced to Query DB successfully", user.Id);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Log but don't fail - data already exists or will sync later
+            _logger.LogWarning(ex, "Failed to sync user {UserId} to Query DB - may already exist", user.Id);
+        }
+
         // Assign PendingUser role by default
-        await _userManager.AddToRoleAsync(user, Roles.PendingUser);
+        //await _userManager.AddToRoleAsync(user, Roles.PendingUser);
 
         // Send confirmation email automatically
         await SendConfirmationEmailAsync(user, cancellationToken);
