@@ -19,16 +19,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
   </ItemGroup>
-
   <ItemGroup>
-    <Folder Include="Persistence\Data\Migrations\" />
+    <Folder Include="Persistence\Data\" />
     <Folder Include="Persistence\Data\Migrations\Command\" />
     <Folder Include="Persistence\Data\Migrations\Query\" />
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="EmailTemplates\*.html">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
 </Project>
 

@@ -111,7 +111,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, RegisterR
 
             // Get callback URL from configuration
             var callbackBaseUrl = _configuration["Email:ConfirmationCallbackUrl"]
-                ?? "https://localhost:5000/confirm-email";
+                ?? "https://localhost:22500/confirm-email";
 
             var callbackUrl = $"{callbackBaseUrl}?email={WebUtility.UrlEncode(user.Email)}&token={encodedToken}";
 

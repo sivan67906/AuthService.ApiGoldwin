@@ -53,7 +53,7 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
 
             // Get callback URL from configuration
             var callbackBaseUrl = _configuration["Email:ConfirmationCallbackUrl"]
-                ?? "https://localhost:5000/confirm-email";
+                ?? "https://localhost:22500/confirm-email";
 
             var callbackUrl = $"{callbackBaseUrl}?email={WebUtility.UrlEncode(user.Email)}&token={encodedToken}";
 
@@ -66,7 +66,7 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
 
             // Load email template
             var baseDir = AppContext.BaseDirectory;
-            var templatePath = Path.Combine(baseDir, "EmailTemplates", "confirmmail-verify-email.html");
+            var templatePath = Path.Combine(baseDir, "EmailTemplates", "mail-reset-password.html");
 
             if (!File.Exists(templatePath))
             {

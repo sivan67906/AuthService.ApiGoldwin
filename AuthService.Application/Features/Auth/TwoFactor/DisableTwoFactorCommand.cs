@@ -1,3 +1,3 @@
 namespace AuthService.Application.Features.Auth.TwoFactor;
 
-public record DisableTwoFactorCommand(string UserId) : IRequest<bool>;
+public record DisableTwoFactorCommand(string UserId, string? IpAddress = null) : IRequest<bool>;

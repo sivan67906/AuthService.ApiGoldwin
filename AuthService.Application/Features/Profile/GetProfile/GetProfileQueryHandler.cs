@@ -21,6 +21,10 @@ public class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, ProfileDt
         var user = await _userManager.FindByIdAsync(userId.ToString())
             ?? throw new InvalidOperationException("User not found");
 
+        var twoFactorType = user.TwoFactorEnabled 
+            ? (user.AuthenticatorEnabled ? "Authenticator" : "Email") 
+            : "None";
+
         return new ProfileDto
         {
             Id = user.Id.ToString(),
@@ -28,7 +32,9 @@ public class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, ProfileDt
             FirstName = user.FirstName,
             LastName = user.LastName,
             EmailConfirmed = user.EmailConfirmed,
-            TwoFactorEnabled = user.TwoFactorEnabled
+            TwoFactorEnabled = user.TwoFactorEnabled,
+            AuthenticatorEnabled = user.AuthenticatorEnabled,
+            TwoFactorType = twoFactorType
         };
     }
 }
